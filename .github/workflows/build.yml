@@ -1,0 +1,33 @@
+name: サイトを自動で作る
+
+# site.json などを保存（コミット）すると、index.html を自動で作り直します
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site.json'
+      - 'render.js'
+      - 'build.js'
+      - 'style.css'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: index.html を作る
+        run: node build.js
+      - name: 変わっていたら保存する
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "サイトを自動で作り直しました"
+          git push
