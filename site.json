@@ -15,7 +15,9 @@
     "soft": "#fbe6c4",
     "head": ""
   },
-  "header": { "name": "たいやき 福丸" },
+  "header": {
+    "name": "たいやき 福丸"
+  },
   "chat": {
     "url": "https://script.google.com/macros/s/AKfycbxOJST3xVtYYU2LwBqkIOltSPIGukhzDvGNzdYtkrS4TnuEYdNpHegYI_BJ5fSeRdzd/exec?room=taiyaki&embed=1",
     "title": "たいやき 福丸 チャット"
@@ -25,16 +27,21 @@
     "name": "たいやき 福丸",
     "telephone": "000-0000-0004",
     "address": "〒000-0000 架空県サンプル市見本町4-5-6",
-    "openingHours": ["Mo,Tu,Th,Fr,Sa,Su 10:00-19:00"]
+    "openingHours": [
+      "Mo,Tu,Th,Fr,Sa,Su 10:00-19:00"
+    ]
   },
   "blocks": [
     {
       "type": "hero",
-      "name": "たいやき 福丸",
+      "name": "たやき 福丸",
       "kana": "TAIYAKI FUKUMARU",
       "catch": "焼たて、サクもち。季節のたい焼きも。",
       "image": "https://yj2478.github.io/sample-shops/taiyaki-hero.jpg",
-      "button": { "label": "💬 チャットで予約・相談する", "action": "chat" }
+      "button": {
+        "label": "💬 チャットで予約・相談する",
+        "action": "chat"
+      }
     },
     {
       "type": "text",
@@ -52,28 +59,67 @@
         {
           "cat": "たい焼き",
           "items": [
-            { "name": "あんこ", "price": "200円" },
-            { "name": "あんこ白玉", "price": "220円" },
-            { "name": "チョコ", "price": "200円" },
-            { "name": "カスタード", "price": "200円" },
-            { "name": "ハムチーズ", "price": "220円" },
-            { "name": "ソーセージ", "price": "220円" },
-            { "name": "季節限定メニュー", "price": "220円", "desc": "Instagramでおしらせします" }
+            {
+              "name": "あんこ",
+              "price": "200円"
+            },
+            {
+              "name": "あんこ白玉",
+              "price": "220円"
+            },
+            {
+              "name": "チョコ",
+              "price": "200円"
+            },
+            {
+              "name": "カスタード",
+              "price": "200円"
+            },
+            {
+              "name": "ハムチーズ",
+              "price": "220円"
+            },
+            {
+              "name": "ソーセージ",
+              "price": "220円"
+            },
+            {
+              "name": "季節限定メニュー",
+              "price": "220円",
+              "desc": "Instagramでおしらせします"
+            }
           ]
         },
         {
           "cat": "ドリンク",
           "items": [
-            { "name": "コーラ", "price": "250円" },
-            { "name": "スプライト", "price": "250円" },
-            { "name": "メロンソーダ", "price": "250円" }
+            {
+              "name": "コーラ",
+              "price": "250円"
+            },
+            {
+              "name": "スプライト",
+              "price": "250円"
+            },
+            {
+              "name": "メロンソーダ",
+              "price": "250円"
+            }
           ]
         },
         {
           "cat": "デザート",
           "items": [
-            { "name": "かき氷", "price": "300円", "desc": "メロン・いちご・ブルーハワイ" },
-            { "name": "ソフトクリーム", "price": "250円", "desc": "バニラ・チョコ" }
+            {
+              "name": "かき氷",
+              "price": "300円",
+              "desc": "メロン・いちご・ブルーハワイ"
+            },
+            {
+              "name": "ソフトクリーム",
+              "price": "250円",
+              "desc": "バニラ・チョコ"
+            }
           ]
         }
       ]
@@ -84,12 +130,30 @@
       "nav": "店舗情報",
       "title": "店舗情報",
       "rows": [
-        ["営業時間", "10:00〜19:00"],
-        ["定休日", "水曜日"],
-        ["住所", "〒000-0000 架空県サンプル市見本町4-5-6"],
-        ["電話", "000-0000-0004（架空）"],
-        ["ご注文", "チャットから注文、店頭でお受け取り"],
-        ["Instagram", "@fukumaru_sample（仮）"]
+        [
+          "営業時間",
+          "10:00〜19:00"
+        ],
+        [
+          "定休日",
+          "水曜日"
+        ],
+        [
+          "住所",
+          "〒000-0000 架空県サンプル市見本町4-5-6"
+        ],
+        [
+          "電話",
+          "000-0000-0004（架空）"
+        ],
+        [
+          "ご注文",
+          "チャットから注文、店頭でお受け取り"
+        ],
+        [
+          "Instagram",
+          "@fukumaru_sample（仮）"
+        ]
       ]
     }
   ],
