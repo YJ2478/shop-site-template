@@ -1,0 +1,97 @@
+{
+  "meta": {
+    "title": "たいやき 福丸（サンプル）",
+    "description": "焼きたて、サクもち。季節のたい焼きも。（ポートフォリオ用の架空の店舗です）",
+    "lang": "ja",
+    "siteUrl": "",
+    "ogImage": "",
+    "noindex": true
+  },
+  "theme": {
+    "bg": "#fff8ea",
+    "ink": "#3a2a1c",
+    "accent": "#d9822b",
+    "dark": "#7a4a1d",
+    "soft": "#fbe6c4",
+    "head": ""
+  },
+  "header": { "name": "たいやき 福丸" },
+  "chat": {
+    "url": "https://script.google.com/macros/s/AKfycbxOJST3xVtYYU2LwBqkIOltSPIGukhzDvGNzdYtkrS4TnuEYdNpHegYI_BJ5fSeRdzd/exec?room=taiyaki&embed=1",
+    "title": "たいやき 福丸 チャット"
+  },
+  "seo": {
+    "businessType": "FoodEstablishment",
+    "name": "たいやき 福丸",
+    "telephone": "000-0000-0004",
+    "address": "〒000-0000 架空県サンプル市見本町4-5-6",
+    "openingHours": ["Mo,Tu,Th,Fr,Sa,Su 10:00-19:00"]
+  },
+  "blocks": [
+    {
+      "type": "hero",
+      "name": "たいやき 福丸",
+      "kana": "TAIYAKI FUKUMARU",
+      "catch": "焼きたて、サクもち。季節のたい焼きも。",
+      "image": "https://yj2478.github.io/sample-shops/taiyaki-hero.jpg",
+      "button": { "label": "💬 チャットで予約・相談する", "action": "chat" }
+    },
+    {
+      "type": "text",
+      "id": "about",
+      "nav": "店について",
+      "title": "店について",
+      "body": "一匹ずつ丁寧に焼いています。あんこ・カスタード・ハムチーズなど、甘いものからおかず系まで。夏はかき氷、いつでもソフトクリームもどうぞ。ご注文はチャットから、受け取りは店頭で。"
+    },
+    {
+      "type": "menu",
+      "id": "menu",
+      "nav": "お品書き",
+      "title": "お品書き",
+      "groups": [
+        {
+          "cat": "たい焼き",
+          "items": [
+            { "name": "あんこ", "price": "200円" },
+            { "name": "あんこ白玉", "price": "220円" },
+            { "name": "チョコ", "price": "200円" },
+            { "name": "カスタード", "price": "200円" },
+            { "name": "ハムチーズ", "price": "220円" },
+            { "name": "ソーセージ", "price": "220円" },
+            { "name": "季節限定メニュー", "price": "220円", "desc": "Instagramでおしらせします" }
+          ]
+        },
+        {
+          "cat": "ドリンク",
+          "items": [
+            { "name": "コーラ", "price": "250円" },
+            { "name": "スプライト", "price": "250円" },
+            { "name": "メロンソーダ", "price": "250円" }
+          ]
+        },
+        {
+          "cat": "デザート",
+          "items": [
+            { "name": "かき氷", "price": "300円", "desc": "メロン・いちご・ブルーハワイ" },
+            { "name": "ソフトクリーム", "price": "250円", "desc": "バニラ・チョコ" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "info",
+      "id": "info",
+      "nav": "店舗情報",
+      "title": "店舗情報",
+      "rows": [
+        ["営業時間", "10:00〜19:00"],
+        ["定休日", "水曜日"],
+        ["住所", "〒000-0000 架空県サンプル市見本町4-5-6"],
+        ["電話", "000-0000-0004（架空）"],
+        ["ご注文", "チャットから注文、店頭でお受け取り"],
+        ["Instagram", "@fukumaru_sample（仮）"]
+      ]
+    }
+  ],
+  "footer": "※このサイトは、ポートフォリオ用の架空の店舗です。店名・住所・電話番号・メニューはすべて架空のものです。"
+}
