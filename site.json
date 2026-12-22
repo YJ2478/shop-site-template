@@ -34,9 +34,9 @@
   "blocks": [
     {
       "type": "hero",
-      "name": "たやき 福丸",
+      "name": "たいやき 福丸",
       "kana": "TAIYAKI FUKUMARU",
-      "catch": "焼たて、サクもち。季節のたい焼きも。",
+      "catch": "焼きたて、サクもち。季節のたい焼きも。",
       "image": "https://yj2478.github.io/sample-shops/taiyaki-hero.jpg",
       "button": {
         "label": "💬 チャットで予約・相談する",
