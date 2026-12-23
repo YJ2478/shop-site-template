@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'gallery', 'menu', 'info', 'button'];
+  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'menu', 'info', 'button'];
   const DEFAULT_THEME = { bg: '#fff8ea', ink: '#3a2a1c', accent: '#d9822b', dark: '#7a4a1d', soft: '#fbe6c4', head: '' };
   const LD_TYPES = ['LocalBusiness', 'Restaurant', 'FoodEstablishment', 'Bakery', 'CafeOrCoffeeShop', 'BarOrPub',
     'Store', 'BeautySalon', 'HairSalon', 'HealthAndBeautyBusiness', 'ProfessionalService'];
@@ -85,11 +85,25 @@
         else imgs.push(b.src);
         if (!b.alt) warnings.push(n + '（image）に alt（画像の説明）がありません。検索や読み上げのために入れてください。');
       }
+      if (b.type === 'split') {
+        if (b.image) {
+          imgs.push(b.image);
+          if (!b.alt) warnings.push(n + '（split）に alt（画像の説明）がありません。検索や読み上げのために入れてください。');
+        }
+        if (!b.image && !b.body && !b.heading) warnings.push(n + '（split）に image も body も heading もありません（何も表示されません）。');
+        if (b.side && b.side !== 'left' && b.side !== 'right') warnings.push(n + '（split）の side は "left" か "right" にしてください（left になります）。');
+      }
       if (b.type === 'gallery') {
         (Array.isArray(b.images) ? b.images : []).forEach(function (im, k) {
           if (!im || !im.src) { warnings.push(n + '（gallery）の' + (k + 1) + '枚目に src がありません。'); return; }
           imgs.push(im.src);
           if (!im.alt) warnings.push(n + '（gallery）の' + (k + 1) + '枚目に alt（画像の説明）がありません。');
+        });
+        if (b.columns != null && [2, 3, 4].indexOf(Number(b.columns)) === -1) warnings.push(n + '（gallery）の columns は 2・3・4 のどれかにしてください（自動の列数になります）。');
+      }
+      if (b.type === 'menu') {
+        (Array.isArray(b.groups) ? b.groups : []).forEach(function (g) {
+          (Array.isArray(g && g.items) ? g.items : []).forEach(function (it) { if (it && it.image) imgs.push(it.image); });
         });
       }
       imgs.forEach(function (s) {
@@ -152,19 +166,34 @@
         '<figure class="single"><img src="' + esc(src) + '" alt="' + esc(b.alt) + '" loading="lazy">' +
         (b.caption ? '<figcaption>' + esc(b.caption) + '</figcaption>' : '') + '</figure>');
     },
+    split: function (b, i, d) {
+      const src = url(b.image);
+      const side = b.side === 'right' ? 'right' : 'left';
+      const fig = src ? '<figure><img src="' + esc(src) + '" alt="' + esc(b.alt) + '" loading="lazy"></figure>' : '';
+      const btn = renderButton(b.button, d, 'btn');
+      const paras = paragraphs(b.body);
+      const text = (b.heading || paras || btn)
+        ? '<div class="splitText">' + (b.heading ? '<h3>' + esc(b.heading) + '</h3>' : '') + paras + btn + '</div>'
+        : '';
+      if (!fig && !text) return '';
+      return section(b, i, '<div class="split ' + (fig && text ? 'side-' + side : 'single') + '">' + fig + text + '</div>');
+    },
     gallery: function (b, i) {
       const items = (Array.isArray(b.images) ? b.images : []).map(function (im) {
         const src = url(im && im.src);
         return src ? '<figure><img src="' + esc(src) + '" alt="' + esc(im.alt) + '" loading="lazy"></figure>' : '';
       }).join('');
-      return items ? section(b, i, '<div class="gallery">' + items + '</div>') : '';
+      const cols = [2, 3, 4].indexOf(Number(b.columns)) !== -1 ? ' cols-' + Number(b.columns) : '';
+      return items ? section(b, i, '<div class="gallery' + cols + '">' + items + '</div>') : '';
     },
     menu: function (b, i) {
       const groups = (Array.isArray(b.groups) ? b.groups : []).map(function (g) {
         const items = (Array.isArray(g && g.items) ? g.items : []).map(function (it) {
-          return '<div class="item"><div><div class="name">' + esc(it && it.name) + '</div>' +
+          const im = url(it && it.image);
+          const thumb = im ? '<img class="thumb" src="' + esc(im) + '" alt="' + esc(it.name) + '" loading="lazy">' : '';
+          return '<div class="item' + (im ? ' hasImg' : '') + '"><div class="itemMain">' + thumb + '<div><div class="name">' + esc(it && it.name) + '</div>' +
             (it && it.desc ? '<div class="desc">' + esc(it.desc) + '</div>' : '') +
-            '</div><div class="price">' + esc(it && it.price) + '</div></div>';
+            '</div></div><div class="price">' + esc(it && it.price) + '</div></div>';
         }).join('');
         return '<div class="menuGroup">' + (g && g.cat ? '<h3>' + esc(g.cat) + '</h3>' : '') + items + '</div>';
       }).join('');
