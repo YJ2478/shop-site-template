@@ -44,6 +44,12 @@
       }
     },
     {
+      "type": "video",
+      "title": "動画",
+      "url": "https://www.youtube.com/watch?v=MAXHzABPMug&list=RDMAXHzABPMug&start_radio=1",
+      "caption": ""
+    },
+    {
       "type": "text",
       "id": "about",
       "nav": "店について",
