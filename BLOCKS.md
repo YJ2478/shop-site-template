@@ -65,6 +65,16 @@
 - `image` を省略すると、文章だけが表示されます
 - スマホでは、写真が上、文章が下に並びます
 
+## video（動画）
+
+```json
+{ "type": "video", "title": "お店の紹介", "url": "https://www.youtube.com/watch?v=XXXXXXXXXXX", "caption": "動画の下の文字（省略可）" }
+```
+
+- 使えるのは **YouTube の動画のURLだけ**です（`youtube.com/watch?v=…`、`youtu.be/…`、`youtube.com/shorts/…`）。ほかのURLは表示されません
+- 動画のファイルそのものはアップロードしません。YouTube に「限定公開」でアップロードしたURLでも使えます
+- 動画は広告の少ない `youtube-nocookie.com` の埋め込みで表示されます
+
 ## gallery（写真を並べる）
 
 ```json
