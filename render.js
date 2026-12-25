@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'menu', 'info', 'button'];
+  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'video', 'menu', 'info', 'button'];
   const DEFAULT_THEME = { bg: '#fff8ea', ink: '#3a2a1c', accent: '#d9822b', dark: '#7a4a1d', soft: '#fbe6c4', head: '' };
   const LD_TYPES = ['LocalBusiness', 'Restaurant', 'FoodEstablishment', 'Bakery', 'CafeOrCoffeeShop', 'BarOrPub',
     'Store', 'BeautySalon', 'HairSalon', 'HealthAndBeautyBusiness', 'ProfessionalService'];
@@ -32,6 +32,13 @@
     if (/^https:\/\/[^\s"'<>`\\]+$/.test(s)) return s;
     if (/^assets\/[A-Za-z0-9._\/-]+$/.test(s) && s.indexOf('..') === -1) return s;
     return '';
+  }
+  // YouTube の動画ID（11文字）だけを取り出す。YouTube 以外のURLは空にする
+  function youtubeId(v) {
+    const s = String(v == null ? '' : v).trim();
+    let m = s.match(/^https:\/\/(?:www\.|m\.)?youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^\s"'<>#]*&)?v=|shorts\/|embed\/|live\/)([A-Za-z0-9_-]{11})(?:[&?#\/][^\s"'<>`\\]*)?$/);
+    if (!m) m = s.match(/^https:\/\/youtu\.be\/([A-Za-z0-9_-]{11})(?:[?#][^\s"'<>`\\]*)?$/);
+    return m ? m[1] : '';
   }
   // リンク先：上に加えて、電話・メール・ページ内リンク
   function link(v) {
@@ -100,6 +107,10 @@
           if (!im.alt) warnings.push(n + '（gallery）の' + (k + 1) + '枚目に alt（画像の説明）がありません。');
         });
         if (b.columns != null && [2, 3, 4].indexOf(Number(b.columns)) === -1) warnings.push(n + '（gallery）の columns は 2・3・4 のどれかにしてください（自動の列数になります）。');
+      }
+      if (b.type === 'video') {
+        if (!b.url) warnings.push(n + '（video）に url（YouTubeのURL）がありません（何も表示されません）。');
+        else if (!youtubeId(b.url)) warnings.push(n + '（video）の url「' + b.url + '」は使えません。YouTubeの動画のURL（https://www.youtube.com/watch?v=… または https://youtu.be/…）にしてください。');
       }
       if (b.type === 'menu') {
         (Array.isArray(b.groups) ? b.groups : []).forEach(function (g) {
@@ -185,6 +196,13 @@
       }).join('');
       const cols = [2, 3, 4].indexOf(Number(b.columns)) !== -1 ? ' cols-' + Number(b.columns) : '';
       return items ? section(b, i, '<div class="gallery' + cols + '">' + items + '</div>') : '';
+    },
+    video: function (b, i) {
+      const id = youtubeId(b.url);
+      if (!id) return '';
+      return section(b, i,
+        '<figure class="video"><div class="videoBox"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="' + esc(b.caption || b.title || '動画') + '" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen"></iframe></div>' +
+        (b.caption ? '<figcaption>' + esc(b.caption) + '</figcaption>' : '') + '</figure>');
     },
     menu: function (b, i) {
       const groups = (Array.isArray(b.groups) ? b.groups : []).map(function (g) {
@@ -304,6 +322,7 @@
 
   return {
     BLOCK_TYPES: BLOCK_TYPES,
+    youtubeId: youtubeId,
     esc: esc, url: url, link: link,
     validate: validate, renderBody: renderBody, renderPage: renderPage
   };
