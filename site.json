@@ -61,27 +61,39 @@
           "items": [
             {
               "name": "あんこ白玉",
-              "price": "220円"
+              "price": "220円",
+              "image": "https://lh3.googleusercontent.com/d/1MMq7DmvTmRaE6jIogq3nNDqVODYSd5wG=w1600",
+              "desc": "従来のあんこに白玉が入っています。"
             },
             {
               "name": "あんこ",
-              "price": "200円"
+              "price": "200円",
+              "image": "https://lh3.googleusercontent.com/d/1awsRdxT75MDQ0tbK4HFp0EYpqi0L-pz3=w1600",
+              "desc": "定番のあんこ焼きです。十勝産小豆を使用しています。"
             },
             {
               "name": "チョコ",
-              "price": "200円"
+              "price": "200円",
+              "desc": "口の中でとろける濃厚なチョコクリームを使用、ヤミツキになること間違いなし",
+              "image": "https://lh3.googleusercontent.com/d/1HXWbR_mQwhCTLnxNu7cIt9KnuwP-fMgd=w1600"
             },
             {
               "name": "カスタード",
-              "price": "200円"
+              "price": "200円",
+              "desc": "濃厚なカスタードクリームです。優しい味わいのクリーミなオススメの一品です。",
+              "image": "https://lh3.googleusercontent.com/d/1ufeu0DpHXbFqwm0zX-HvYg5sz6pHvGMA=w1600"
             },
             {
               "name": "ハムチーズ",
-              "price": "220円"
+              "price": "220円",
+              "desc": "ピザのような感覚で楽しめるハムチーズになります。甘いものだけでは満足出来ない人にオススメです。",
+              "image": "https://lh3.googleusercontent.com/d/141YR83ccUZsCwmoky9KDThx8UXQcY6Zu=w1600"
             },
             {
               "name": "ソーセージ",
-              "price": "220円"
+              "price": "220円",
+              "desc": "ハムチーズとまた違ったバリエーションを楽しみたい方はソーセージもあります",
+              "image": "https://lh3.googleusercontent.com/d/1bKTOLPo9wyvh-l_7WNOc21lUtVcP8OdO=w1600"
             },
             {
               "name": "季節限定メニュー",
