@@ -182,12 +182,12 @@
       "title": "new-menu",
       "date": "2026-12-26",
       "summary": "",
-      "image": "https://lh3.googleusercontent.com/d/1cTh-80mYjDSTWPmVPWzE36Ustr3q7TMM=w1600",
-      "draft": true,
+      "draft": false,
       "blocks": [
         {
           "type": "text",
-          "body": "ここに本文を入力してください。"
+          "title": "1月の新メニュー",
+          "body": "1月になりました。いよいよ2027年始まりました。昨年は大変お世話になりました。皆さんにたくさんの反響を頂きましてありがたい限りです。今年度もどうぞよろしくお願いします。今年もたくさんのたい焼きを生み出して行きたいと思います。"
         }
       ]
     }
