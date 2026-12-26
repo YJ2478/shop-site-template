@@ -29,6 +29,30 @@ if (result.errors.length) {
 
 fs.writeFileSync('index.html', R.renderPage(data), 'utf8');
 
+// ---- ブログ：記事ごとのページ（posts/<slug>/index.html）と一覧ページ（blog/index.html） ----
+const pub = R.publicPosts(data);
+function writeFile(rel, html) {
+  fs.mkdirSync(require('path').dirname(rel), { recursive: true });
+  fs.writeFileSync(rel, html, 'utf8');
+}
+// 以前作った記事ページのうち、今は公開しないもの（削除・下書き・slug変更）を消す
+if (fs.existsSync('posts')) {
+  const keep = {};
+  pub.forEach(function (p) { keep[p.slug] = true; });
+  fs.readdirSync('posts').forEach(function (name) {
+    const full = require('path').join('posts', name);
+    if (!keep[name] && fs.statSync(full).isDirectory() && fs.existsSync(require('path').join(full, 'index.html'))) {
+      fs.rmSync(full, { recursive: true, force: true });
+    }
+  });
+}
+if (pub.length) {
+  pub.forEach(function (p) { writeFile('posts/' + p.slug + '/index.html', R.renderPostPage(data, p)); });
+  writeFile('blog/index.html', R.renderBlogPage(data));
+} else if (fs.existsSync('blog/index.html')) {
+  fs.rmSync('blog', { recursive: true, force: true });
+}
+
 const meta = data.meta || {};
 const siteUrl = R.url(meta.siteUrl);
 const robots = meta.noindex
@@ -38,12 +62,16 @@ fs.writeFileSync('robots.txt', robots, 'utf8');
 
 if (siteUrl && !meta.noindex) {
   const loc = siteUrl.replace(/\/?$/, '/');
+  const urls = [{ loc: loc }];
+  if (pub.length) urls.push({ loc: loc + 'blog/' });
+  pub.forEach(function (p) { urls.push({ loc: loc + 'posts/' + p.slug + '/', lastmod: R.validDate(p.date) ? p.date : '' }); });
   fs.writeFileSync('sitemap.xml',
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>' +
-    R.esc(loc) + '</loc></url>\n</urlset>\n', 'utf8');
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map(function (u) { return '  <url><loc>' + R.esc(u.loc) + '</loc>' + (u.lastmod ? '<lastmod>' + u.lastmod + '</lastmod>' : '') + '</url>\n'; }).join('') +
+    '</urlset>\n', 'utf8');
 } else if (fs.existsSync('sitemap.xml')) {
   fs.unlinkSync('sitemap.xml');
 }
 
-console.log('✔ index.html を作りました（ブロック ' + data.blocks.length + ' 個）' +
+console.log('✔ index.html を作りました（ブロック ' + data.blocks.length + ' 個、公開する記事 ' + pub.length + ' 件）' +
   (result.warnings.length ? '　※注意が ' + result.warnings.length + ' 件あります' : ''));
