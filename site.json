@@ -157,5 +157,9 @@
       ]
     }
   ],
-  "footer": "※このサイトは、ポートフォリオ用の架空の店舗です。店名・住所・電話番号・メニューはすべて架空のものです。"
+  "footer": "※このサイトは、ポートフォリオ用の架空の店舗です。店名・住所・電話番号・メニューはすべて架空のものです。",
+  "analytics": {
+    "endpoint": "https://script.google.com/macros/s/AKfycbxOJST3xVtYYU2LwBqkIOltSPIGukhzDvGNzdYtkrS4TnuEYdNpHegYI_BJ5fSeRdzd/exec",
+    "site": "fukumaru"
+  }
 }
