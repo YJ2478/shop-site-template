@@ -230,6 +230,26 @@
           "body": "ここに本文を入力してください。"
         }
       ]
+    },
+    {
+      "slug": "post-20261226-5",
+      "title": "新しい記事",
+      "date": "2026-12-26",
+      "summary": "",
+      "image": "",
+      "draft": true,
+      "blocks": [
+        {
+          "type": "video",
+          "title": "動画",
+          "url": "https://www.youtube.com/watch?v=hYOTDP5T8QM&list=RDhYOTDP5T8QM&start_radio=1",
+          "caption": ""
+        },
+        {
+          "type": "text",
+          "body": "ここに本文を入力してください。"
+        }
+      ]
     }
   ]
 }
