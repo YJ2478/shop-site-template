@@ -174,6 +174,7 @@
       else if (slugs[p.slug]) warnings.push(label + 'の slug「' + p.slug + '」が重複しています（後の記事は公開されません）。');
       slugs[p.slug] = true;
       if (p.date && !validDate(p.date)) warnings.push(label + 'の date は 2026-12-31 の形にしてください。');
+      if (p.comments === true && !analyticsEndpoint(d)) warnings.push(label + 'のコメントは、ページ設定の「記録の送り先URL」を入れると使えます（今はコメント欄が出ません）。');
       if (p.image && !url(p.image)) warnings.push(label + 'の image URL「' + p.image + '」は使えません（https:// から始まるURL、または assets/ の中のファイルにしてください）。');
       if (!Array.isArray(p.blocks) || !p.blocks.length) { warnings.push(label + 'に blocks（本文）がありません。'); return; }
       p.blocks.forEach(function (b, i) { checkBlock(b, i, '記事' + (k + 1) + 'の', true, {}); });
@@ -195,6 +196,35 @@
   function analyticsSite(d) {
     const s = d && d.analytics && d.analytics.site ? String(d.analytics.site).trim() : '';
     return /^[a-z0-9_-]{1,30}$/.test(s) ? s : 'site';
+  }
+
+  // コメント欄：記事の comments が true で、送り先URL（analytics.endpoint）があるときだけ出す
+  function commentsOn(d, p) { return !!(p && p.comments === true && analyticsEndpoint(d)); }
+  const COMMENTS_SCRIPT = "(function(){try{var box=document.getElementById('comments');if(!box)return;" +
+    "var E=box.getAttribute('data-e'),P=box.getAttribute('data-p');var list=box.querySelector('.cmList'),f=box.querySelector('form'),msg=box.querySelector('.cmMsg'),btn=box.querySelector('button');" +
+    "var t0=Date.now();" +
+    "function say(t,bad){msg.textContent=t;msg.className='cmMsg'+(bad?' bad':'');}" +
+    "function show(items){list.textContent='';if(!items||!items.length){var e=document.createElement('div');e.className='cmEmpty';e.textContent='まだコメントはありません。';list.appendChild(e);return;}" +
+    "items.forEach(function(it){var d=document.createElement('div');d.className='cmItem';var h=document.createElement('div');h.className='cmHead';var b=document.createElement('b');b.textContent=String(it.n||'匿名');var tm=document.createElement('time');tm.textContent=String(it.d||'');h.appendChild(b);h.appendChild(tm);var x=document.createElement('div');x.className='cmText';x.textContent=String(it.t||'');d.appendChild(h);d.appendChild(x);list.appendChild(d);});}" +
+    "try{fetch(E+'?comments='+encodeURIComponent(P)).then(function(r){return r.json();}).then(function(j){show(j&&j.ok?j.items:[]);}).catch(function(){show([]);});}catch(e){show([]);}" +
+    "var vid='';try{vid=localStorage.getItem('sa_v')||'';}catch(e){}" +
+    "f.addEventListener('submit',function(ev){ev.preventDefault();" +
+    "var n=f.elements.cmName.value.replace(/\\s+/g,' ').trim(),t=f.elements.cmText.value.trim(),hp=f.elements.website.value;" +
+    "if(hp)return;if(!t){say('コメントを入力してください。',1);return;}if(t.length>200){say('コメントは200文字までです。',1);return;}if(n.length>20){say('お名前は20文字までです。',1);return;}" +
+    "if(/(https?:|www\\.|@)/i.test(t+' '+n)){say('リンクやメールアドレスは書けません。',1);return;}" +
+    "var last=0;try{last=Number(localStorage.getItem('sc_last')||0);}catch(e){}if(Date.now()-last<30000){say('続けて送るときは、少し時間をおいてください。',1);return;}" +
+    "btn.disabled=true;say('送信中…');" +
+    "var u=E+'?comment=1&p='+encodeURIComponent(P)+'&n='+encodeURIComponent(n)+'&t='+encodeURIComponent(t)+'&v='+encodeURIComponent(vid)+'&e='+Math.round((Date.now()-t0)/1000);" +
+    "fetch(u,{mode:'no-cors'}).then(function(){try{localStorage.setItem('sc_last',String(Date.now()));}catch(e){}f.reset();say('送信しました。確認してから表示されます。');setTimeout(function(){btn.disabled=false;},5000);}).catch(function(){btn.disabled=false;say('送信できませんでした。しばらくしてからもう一度お試しください。',1);});});" +
+    "}catch(e){}})();";
+  function renderCommentsSection(d, p) {
+    return '<section class="comments" id="comments" data-e="' + esc(analyticsEndpoint(d)) + '" data-p="' + esc(p.slug) + '">' +
+      '<h2>コメント</h2><div class="cmList"><div class="cmEmpty">読み込み中…</div></div>' +
+      '<form class="cmForm" autocomplete="off"><input type="text" name="cmName" maxlength="20" placeholder="お名前（ニックネーム可・なくても可）">' +
+      '<textarea name="cmText" rows="4" maxlength="200" placeholder="コメントを書く（200文字まで）"></textarea>' +
+      '<input type="text" name="website" class="cmHp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      '<div class="cmNote">お名前とコメントだけを記録します。確認してから表示します。リンクやメールアドレスは書けません。</div>' +
+      '<button type="submit">コメントを送る</button><div class="cmMsg" role="status"></div></form></section>';
   }
 
   // ---------- ブロックごとの描画 ----------
@@ -421,7 +451,7 @@
       '<header class="nav">' + logo + (o.nav || '') + '</header>\n' +
       '<main>\n' + o.main + '\n</main>\n' +
       (d.footer ? '<footer>' + esc(d.footer) + '</footer>\n' : '') +
-      chatHtml + analyticsHtml + '\n</body>\n</html>\n';
+      chatHtml + (o.tail || '') + analyticsHtml + '\n</body>\n</html>\n';
   }
 
   function siteNameOf(d) {
@@ -485,7 +515,9 @@
       logoLink: true,
       ld: '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>',
       nav: '<nav><a href="./">トップ</a><a href="blog/">' + esc(bn) + '</a></nav>',
+      tail: commentsOn(d, post) ? '\n<script>' + COMMENTS_SCRIPT + '</script>' : '',
       main: '<article class="post">' + renderPostHeader(post) + body +
+        (commentsOn(d, post) ? renderCommentsSection(d, post) : '') +
         '<div class="postBack"><a href="blog/">← ' + esc(blogTitle(d)) + '一覧へ</a></div></article>'
     });
   }
@@ -516,6 +548,7 @@
     esc: esc, url: url, link: link,
     validate: validate, renderBody: renderBody, renderPage: renderPage,
     renderPostPage: renderPostPage, renderBlogPage: renderBlogPage, renderPostHeader: renderPostHeader,
+    commentsOn: commentsOn,
     publicPosts: publicPosts, slugOk: slugOk, validDate: validDate, dateJa: dateJa
   };
 });
