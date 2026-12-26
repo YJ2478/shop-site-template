@@ -309,7 +309,8 @@
   // アクセス記録のスクリプト（ページを開いた・チャットを開いた・電話を押した、の3つだけを送る。個人を特定する情報は送らない）
   const ANALYTICS_SCRIPT = "(function(){try{var sc=document.currentScript;if(!sc)return;var E=sc.getAttribute('data-e'),S=sc.getAttribute('data-s')||'site';" +
     "var ls=null;try{ls=window.localStorage;}catch(e){}" +
-    "if(/[?&]notrack=1/.test(location.search)){try{ls&&ls.setItem('sa_off','1');}catch(e){}}" +
+    "var nt=location.search.match(/[?&]notrack=([01])/);if(nt){try{if(nt[1]==='1'){ls&&ls.setItem('sa_off','1');}else{ls&&ls.removeItem('sa_off');}}catch(e){}" +
+    "try{var m=document.createElement('div');m.textContent=nt[1]==='1'?'この端末のアクセスは数えない設定にしました':'この端末のアクセスを数える設定に戻しました';m.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b2540;color:#fff;padding:10px 16px;border-radius:8px;font:14px sans-serif;z-index:99999';document.body.appendChild(m);setTimeout(function(){m.remove();},4000);}catch(e){}}" +
     "try{if(ls&&ls.getItem('sa_off')==='1')return;}catch(e){}" +
     "if(navigator.doNotTrack==='1'||/^(localhost|127\\.)/.test(location.hostname))return;" +
     "var v='',n=0;try{v=ls.getItem('sa_v')||'';if(!v){v=Math.random().toString(36).slice(2,12);ls.setItem('sa_v',v);n=1;}}catch(e){}" +
