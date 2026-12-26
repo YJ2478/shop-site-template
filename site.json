@@ -237,7 +237,7 @@
       "date": "2026-12-26",
       "summary": "",
       "image": "",
-      "draft": true,
+      "draft": false,
       "blocks": [
         {
           "type": "video",
