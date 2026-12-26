@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'video', 'menu', 'info', 'button'];
+  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'video', 'posts', 'menu', 'info', 'button'];
   const DEFAULT_THEME = { bg: '#fff8ea', ink: '#3a2a1c', accent: '#d9822b', dark: '#7a4a1d', soft: '#fbe6c4', head: '' };
   const LD_TYPES = ['LocalBusiness', 'Restaurant', 'FoodEstablishment', 'Bakery', 'CafeOrCoffeeShop', 'BarOrPub',
     'Store', 'BeautySalon', 'HairSalon', 'HealthAndBeautyBusiness', 'ProfessionalService'];
@@ -54,6 +54,43 @@
     return String(text == null ? '' : text).split(/\n{2,}/).map(function (p) { return p.trim(); }).filter(Boolean)
       .map(function (p) { return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join('');
   }
+  function slugOk(v) { return /^[a-z0-9][a-z0-9-]{0,59}$/.test(String(v == null ? '' : v)); }
+  function validDate(v) {
+    const m = String(v == null ? '' : v).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    const dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return dt.getUTCFullYear() === Number(m[1]) && dt.getUTCMonth() === Number(m[2]) - 1 && dt.getUTCDate() === Number(m[3]);
+  }
+  function dateJa(v) {
+    if (!validDate(v)) return '';
+    const m = String(v).split('-');
+    return Number(m[0]) + '年' + Number(m[1]) + '月' + Number(m[2]) + '日';
+  }
+  // 公開する記事（下書き・題名なし・slugが不正または重複のものは除く）。新しい順。
+  function publicPosts(d) {
+    const seen = {};
+    const out = [];
+    (Array.isArray(d && d.posts) ? d.posts : []).forEach(function (p, idx) {
+      if (!p || typeof p !== 'object' || Array.isArray(p) || p.draft || !p.title || !slugOk(p.slug) || seen[p.slug]) return;
+      seen[p.slug] = true;
+      out.push({ p: p, idx: idx, date: validDate(p.date) ? p.date : '' });
+    });
+    out.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : a.idx - b.idx; });
+    return out.map(function (o) { return o.p; });
+  }
+  function postCard(p) {
+    const im = url(p.image);
+    const dj = dateJa(p.date);
+    return '<a class="postCard" href="posts/' + esc(p.slug) + '/">' +
+      (im ? '<div class="pImg"><img src="' + esc(im) + '" alt="" loading="lazy"></div>' : '') +
+      '<div class="pTxt">' + (dj ? '<time datetime="' + esc(p.date) + '">' + esc(dj) + '</time>' : '') +
+      '<div class="pTitle">' + esc(p.title) + '</div>' +
+      (p.summary ? '<div class="pSum">' + esc(p.summary) + '</div>' : '') + '</div></a>';
+  }
+  function renderPostHeader(p) {
+    const dj = dateJa(p.date);
+    return '<header class="postHead">' + (dj ? '<time datetime="' + esc(p.date) + '">' + esc(dj) + '</time>' : '') + '<h1>' + esc(p.title) + '</h1></header>';
+  }
   function blockId(b, i) {
     return /^[A-Za-z0-9_-]+$/.test(String(b.id || '')) ? String(b.id) : 'b' + (i + 1);
   }
@@ -72,14 +109,16 @@
     }
     const ids = {};
     let heroes = 0;
-    d.blocks.forEach(function (b, i) {
-      const n = (i + 1) + '番目のブロック';
+    function checkBlock(b, i, prefix, inPost, ids) {
+      const n = prefix + (i + 1) + '番目のブロック';
       if (!b || typeof b !== 'object' || Array.isArray(b)) { errors.push(n + 'が { } の形ではありません。'); return; }
       if (BLOCK_TYPES.indexOf(b.type) === -1) {
         errors.push(n + 'の type「' + b.type + '」は使えません。使える種類：' + BLOCK_TYPES.join('、'));
         return;
       }
-      if (b.type === 'hero') heroes++;
+      if (b.type === 'hero') { if (inPost) warnings.push(n + 'の hero（トップの大きな見出し）は、記事の中では表示されません。'); else heroes++; }
+      if (b.type === 'posts' && inPost) warnings.push(n + 'の posts（記事一覧）は、記事の中では表示されません。');
+      if (b.type === 'posts' && b.count != null && b.count !== 0 && [3, 6, 9, 12].indexOf(Number(b.count)) === -1) warnings.push(n + '（posts）の count は 3・6・9・12 のどれか（0 なら全部）にしてください（全部表示になります）。');
       if (b.id) {
         if (!/^[A-Za-z0-9_-]+$/.test(String(b.id))) warnings.push(n + 'の id は半角英数字・-・_ だけにしてください（自動の番号になります）。');
         else if (ids[b.id]) warnings.push(n + 'の id「' + b.id + '」が重複しています。');
@@ -122,6 +161,22 @@
       });
       if (b.type === 'menu' && !Array.isArray(b.groups)) warnings.push(n + '（menu）に groups（お品書きのグループ）がありません。');
       if (b.type === 'info' && !Array.isArray(b.rows)) warnings.push(n + '（info）に rows（項目の一覧）がありません。');
+    }
+    d.blocks.forEach(function (b, i) { checkBlock(b, i, '', false, ids); });
+    if (d.posts != null && !Array.isArray(d.posts)) warnings.push('"posts"（記事の一覧）は [ ] の形にしてください（記事は表示されません）。');
+    const slugs = {};
+    (Array.isArray(d.posts) ? d.posts : []).forEach(function (p, k) {
+      const pn = (k + 1) + '番目の記事';
+      if (!p || typeof p !== 'object' || Array.isArray(p)) { warnings.push(pn + 'が { } の形ではありません。'); return; }
+      const label = pn + (p.title ? '「' + String(p.title).slice(0, 20) + '」' : '');
+      if (!p.title) warnings.push(pn + 'に title（題名）がありません（公開されません）。');
+      if (!slugOk(p.slug)) warnings.push(label + 'の slug は、半角の英小文字・数字・-（先頭は英数字）で60文字以内にしてください（公開されません）。');
+      else if (slugs[p.slug]) warnings.push(label + 'の slug「' + p.slug + '」が重複しています（後の記事は公開されません）。');
+      slugs[p.slug] = true;
+      if (p.date && !validDate(p.date)) warnings.push(label + 'の date は 2026-12-31 の形にしてください。');
+      if (p.image && !url(p.image)) warnings.push(label + 'の image URL「' + p.image + '」は使えません（https:// から始まるURL、または assets/ の中のファイルにしてください）。');
+      if (!Array.isArray(p.blocks) || !p.blocks.length) { warnings.push(label + 'に blocks（本文）がありません。'); return; }
+      p.blocks.forEach(function (b, i) { checkBlock(b, i, '記事' + (k + 1) + 'の', true, {}); });
     });
     if (heroes > 1) warnings.push('hero（トップの大きな見出し）が' + heroes + 'つあります。通常は1つです。');
     if (d.analytics && d.analytics.endpoint && !analyticsEndpoint(d)) warnings.push('analytics.endpoint は https://script.google.com/macros/s/…/exec の形のURLにしてください（アクセスは記録されません）。');
@@ -218,6 +273,14 @@
         '<figure class="video"><div class="videoBox"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="' + esc(b.caption || b.title || '動画') + '" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen"></iframe></div>' +
         (b.caption ? '<figcaption>' + esc(b.caption) + '</figcaption>' : '') + '</figure>');
     },
+    posts: function (b, i, d) {
+      const all = publicPosts(d);
+      if (!all.length) return '';
+      const n = [3, 6, 9, 12].indexOf(Number(b.count)) !== -1 ? Number(b.count) : 0;
+      const shown = n ? all.slice(0, n) : all;
+      const more = n && all.length > n ? '<p class="postMore"><a class="btn" href="blog/">記事をすべて見る</a></p>' : '';
+      return section(b, i, '<div class="postList">' + shown.map(postCard).join('') + '</div>' + more);
+    },
     menu: function (b, i) {
       const groups = (Array.isArray(b.groups) ? b.groups : []).map(function (g) {
         const items = (Array.isArray(g && g.items) ? g.items : []).map(function (it) {
@@ -297,14 +360,22 @@
     "document.getElementById('chatClose').addEventListener('click',function(){panel.classList.remove('show');});" +
     "var btns=document.querySelectorAll('[data-open-chat]');for(var i=0;i<btns.length;i++){btns[i].addEventListener('click',open);}})();";
 
-  // ページ全体（完成したHTML）
-  function renderPage(d) {
+  // ブログへのリンク（公開できる記事があるときだけ、上の帯に出す）
+  function blogNavName(d) {
+    const n = d.blog && typeof d.blog.nav === 'string' ? d.blog.nav.trim() : 'ブログ';
+    return publicPosts(d).length ? n : '';
+  }
+  function blogTitle(d) {
+    return d.blog && typeof d.blog.title === 'string' && d.blog.title.trim() ? d.blog.title.trim() : 'ブログ';
+  }
+
+  // ページの外枠（上の帯・下の帯・チャット・アクセス記録）。トップ・記事・記事一覧で共通
+  // o: { title, desc, canonical, ogImage, ogType, base, ld, nav, main, logoLink }
+  function shell(d, o) {
     const meta = d.meta || {};
     const header = d.header || {};
     const hero = (d.blocks || []).find(function (b) { return b && b.type === 'hero'; }) || {};
     const siteName = String(header.name || hero.name || 'ホームページ');
-    const title = String(meta.title || siteName);
-    const desc = String(meta.description || hero.catch || '');
     const th = Object.assign({}, DEFAULT_THEME, d.theme || {});
     const css = ':root{' +
       '--bg:' + color(th.bg, DEFAULT_THEME.bg) + ';' +
@@ -313,25 +384,24 @@
       '--dark:' + color(th.dark, DEFAULT_THEME.dark) + ';' +
       '--soft:' + color(th.soft, DEFAULT_THEME.soft) + ';' +
       '--head:' + color(th.head, color(th.dark, DEFAULT_THEME.dark)) + ';}';
-    const ogImage = url(meta.ogImage) || url(hero.image);
-    const siteUrl = url(meta.siteUrl);
     const chat = chatAvailable(d);
 
     const head = [
       '<meta charset="utf-8">',
       '<meta name="viewport" content="width=device-width, initial-scale=1">',
-      '<title>' + esc(title) + '</title>',
-      desc ? '<meta name="description" content="' + esc(desc) + '">' : '',
+      o.base ? '<base href="' + esc(o.base) + '">' : '',
+      '<title>' + esc(o.title) + '</title>',
+      o.desc ? '<meta name="description" content="' + esc(o.desc) + '">' : '',
       meta.noindex ? '<meta name="robots" content="noindex, nofollow">' : '',
-      siteUrl ? '<link rel="canonical" href="' + esc(siteUrl) + '">' : '',
-      '<meta property="og:type" content="website">',
-      '<meta property="og:title" content="' + esc(title) + '">',
-      desc ? '<meta property="og:description" content="' + esc(desc) + '">' : '',
-      ogImage ? '<meta property="og:image" content="' + esc(ogImage) + '">' : '',
-      siteUrl ? '<meta property="og:url" content="' + esc(siteUrl) + '">' : '',
+      o.canonical ? '<link rel="canonical" href="' + esc(o.canonical) + '">' : '',
+      '<meta property="og:type" content="' + esc(o.ogType || 'website') + '">',
+      '<meta property="og:title" content="' + esc(o.title) + '">',
+      o.desc ? '<meta property="og:description" content="' + esc(o.desc) + '">' : '',
+      o.ogImage ? '<meta property="og:image" content="' + esc(/^assets\//.test(o.ogImage) && siteBase(d) ? siteBase(d) + o.ogImage : o.ogImage) + '">' : '',
+      o.canonical ? '<meta property="og:url" content="' + esc(o.canonical) + '">' : '',
       '<link rel="stylesheet" href="style.css">',
       '<style>' + css + '</style>',
-      renderJsonLd(d, title)
+      o.ld || ''
     ].filter(Boolean).join('\n');
 
     const chatHtml = chat
@@ -344,18 +414,107 @@
     const analyticsHtml = ae
       ? '\n<script data-e="' + esc(ae) + '" data-s="' + esc(analyticsSite(d)) + '">' + ANALYTICS_SCRIPT + '</script>'
       : '';
+    const logo = o.logoLink ? '<div class="logo"><a href="./">' + esc(siteName) + '</a></div>' : '<div class="logo">' + esc(siteName) + '</div>';
 
     return '<!DOCTYPE html>\n<html lang="' + esc(meta.lang || 'ja') + '">\n<head>\n' + head + '\n</head>\n<body>\n' +
-      '<header class="nav"><div class="logo">' + esc(siteName) + '</div>' + renderNav(d) + '</header>\n' +
-      '<main>\n' + renderBody(d) + '\n</main>\n' +
+      '<header class="nav">' + logo + (o.nav || '') + '</header>\n' +
+      '<main>\n' + o.main + '\n</main>\n' +
       (d.footer ? '<footer>' + esc(d.footer) + '</footer>\n' : '') +
       chatHtml + analyticsHtml + '\n</body>\n</html>\n';
+  }
+
+  function siteNameOf(d) {
+    const hero = (d.blocks || []).find(function (b) { return b && b.type === 'hero'; }) || {};
+    return String((d.header && d.header.name) || hero.name || 'ホームページ');
+  }
+  function siteBase(d) {
+    const u = url((d.meta || {}).siteUrl);
+    return u ? u.replace(/\/?$/, '/') : '';
+  }
+
+  // トップページ（完成したHTML）
+  function renderPage(d) {
+    const meta = d.meta || {};
+    const hero = (d.blocks || []).find(function (b) { return b && b.type === 'hero'; }) || {};
+    const siteName = siteNameOf(d);
+    const title = String(meta.title || siteName);
+    const bn = blogNavName(d);
+    let nav = renderNav(d);
+    if (bn) {
+      const link = '<a href="blog/">' + esc(bn) + '</a>';
+      nav = nav ? nav.replace('</nav>', link + '</nav>') : '<nav>' + link + '</nav>';
+    }
+    return shell(d, {
+      title: title,
+      desc: String(meta.description || hero.catch || ''),
+      canonical: url(meta.siteUrl),
+      ogImage: url(meta.ogImage) || url(hero.image),
+      ogType: 'website',
+      ld: renderJsonLd(d, title),
+      nav: nav,
+      main: renderBody(d)
+    });
+  }
+
+  // 記事のページ
+  function renderPostPage(d, post) {
+    const siteName = siteNameOf(d);
+    const base = siteBase(d);
+    const body = (Array.isArray(post.blocks) ? post.blocks : []).map(function (b, i) {
+      if (!b || typeof b !== 'object' || b.type === 'hero' || b.type === 'posts') return '';
+      const f = RENDERERS[b.type];
+      return f ? f(b, i, d) : '';
+    }).join('\n');
+    const img = url(post.image);
+    const o = {
+      '@context': 'https://schema.org', '@type': 'BlogPosting',
+      headline: String(post.title), inLanguage: String((d.meta || {}).lang || 'ja')
+    };
+    if (validDate(post.date)) o.datePublished = post.date;
+    if (img) o.image = img;
+    if (base) o.mainEntityOfPage = base + 'posts/' + post.slug + '/';
+    const bn = (d.blog && typeof d.blog.nav === 'string' && d.blog.nav.trim()) || 'ブログ';
+    return shell(d, {
+      title: String(post.title) + ' | ' + siteName,
+      desc: String(post.summary || ''),
+      canonical: base ? base + 'posts/' + post.slug + '/' : '',
+      ogImage: img || url(((d.blocks || []).find(function (b) { return b && b.type === 'hero'; }) || {}).image),
+      ogType: 'article',
+      base: '../../',
+      logoLink: true,
+      ld: '<script type="application/ld+json">' + JSON.stringify(o).replace(/</g, '\\u003c') + '</script>',
+      nav: '<nav><a href="./">トップ</a><a href="blog/">' + esc(bn) + '</a></nav>',
+      main: '<article class="post">' + renderPostHeader(post) + body +
+        '<div class="postBack"><a href="blog/">← ' + esc(blogTitle(d)) + '一覧へ</a></div></article>'
+    });
+  }
+
+  // 記事一覧のページ（blog/index.html）
+  function renderBlogPage(d) {
+    const siteName = siteNameOf(d);
+    const base = siteBase(d);
+    const bt = blogTitle(d);
+    const bn = (d.blog && typeof d.blog.nav === 'string' && d.blog.nav.trim()) || 'ブログ';
+    return shell(d, {
+      title: bt + ' | ' + siteName,
+      desc: String((d.blog && d.blog.description) || ''),
+      canonical: base ? base + 'blog/' : '',
+      ogImage: url(((d.blocks || []).find(function (b) { return b && b.type === 'hero'; }) || {}).image),
+      ogType: 'website',
+      base: '../',
+      logoLink: true,
+      nav: '<nav><a href="./">トップ</a><a href="blog/">' + esc(bn) + '</a></nav>',
+      main: '<section class="blk blk-blog"><h1 class="blogTitle">' + esc(bt) + '</h1><div class="postList">' +
+        publicPosts(d).map(postCard).join('') + '</div></section>'
+    });
   }
 
   return {
     BLOCK_TYPES: BLOCK_TYPES,
     youtubeId: youtubeId,
     esc: esc, url: url, link: link,
-    validate: validate, renderBody: renderBody, renderPage: renderPage
+    validate: validate, renderBody: renderBody, renderPage: renderPage,
+    renderPostPage: renderPostPage, renderBlogPage: renderBlogPage, renderPostHeader: renderPostHeader,
+    publicPosts: publicPosts, slugOk: slugOk, validDate: validDate, dateJa: dateJa
   };
 });
