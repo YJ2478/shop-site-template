@@ -75,6 +75,20 @@
 - 動画のファイルそのものはアップロードしません。YouTube に「限定公開」でアップロードしたURLでも使えます
 - 動画は広告の少ない `youtube-nocookie.com` の埋め込みで表示されます
 
+## map（Googleマップ）
+
+```json
+{ "type": "map", "title": "アクセス", "address": "東京都千代田区千代田1-1", "caption": "駅から徒歩5分です" }
+```
+
+- `address`：住所または店名。この文字でGoogleマップを検索して、地図を表示します
+- 地図の下に「Googleマップで開く（経路を調べる）」のボタンが付きます
+- うまく表示されないときは、Googleマップで場所を開き、「共有」→「地図を埋め込む」に出るコードを `embed` に貼ってください（`<iframe …>` のコードを丸ごと貼れます。使えるのは Google の `maps/embed` のURLだけです）
+
+```json
+{ "type": "map", "title": "アクセス", "embed": "<iframe src=\"https://www.google.com/maps/embed?pb=…\"></iframe>" }
+```
+
 ## gallery（写真を並べる）
 
 ```json
