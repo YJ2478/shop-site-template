@@ -161,5 +161,35 @@
   "analytics": {
     "endpoint": "https://script.google.com/macros/s/AKfycbxOJST3xVtYYU2LwBqkIOltSPIGukhzDvGNzdYtkrS4TnuEYdNpHegYI_BJ5fSeRdzd/exec",
     "site": "fukumaru"
-  }
+  },
+  "posts": [
+    {
+      "slug": "post-20261226-1",
+      "title": "新メニュー",
+      "date": "2026-12-26",
+      "image": "",
+      "draft": true,
+      "blocks": [
+        {
+          "type": "text",
+          "body": "ここに本文を入力してください。"
+        }
+      ],
+      "summary": "1月の新メニュー"
+    },
+    {
+      "slug": "post-20261226-2",
+      "title": "new-menu",
+      "date": "2026-12-26",
+      "summary": "",
+      "image": "https://lh3.googleusercontent.com/d/1cTh-80mYjDSTWPmVPWzE36Ustr3q7TMM=w1600",
+      "draft": true,
+      "blocks": [
+        {
+          "type": "text",
+          "body": "ここに本文を入力してください。"
+        }
+      ]
+    }
+  ]
 }
