@@ -124,8 +124,22 @@
       if (b.type === 'info' && !Array.isArray(b.rows)) warnings.push(n + '（info）に rows（項目の一覧）がありません。');
     });
     if (heroes > 1) warnings.push('hero（トップの大きな見出し）が' + heroes + 'つあります。通常は1つです。');
+    if (d.analytics && d.analytics.endpoint && !analyticsEndpoint(d)) warnings.push('analytics.endpoint は https://script.google.com/macros/s/…/exec の形のURLにしてください（アクセスは記録されません）。');
+    if (d.analytics && d.analytics.site && analyticsSite(d) !== String(d.analytics.site).trim()) warnings.push('analytics.site は半角の英小文字・数字・-・_ で30文字以内にしてください（「site」になります）。');
     if (d.chat && d.chat.url && !url(d.chat.url)) warnings.push('chat.url は https:// から始まるURLにしてください（チャットは表示されません）。');
     return { errors: errors, warnings: warnings };
+  }
+
+  // アクセス記録：送り先は GAS のウェブアプリ（…/macros/s/…/exec）だけ
+  const ANALYTICS_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+  function analyticsEndpoint(d) {
+    const a = d && d.analytics;
+    const e = a && typeof a.endpoint === 'string' ? a.endpoint.trim() : '';
+    return ANALYTICS_RE.test(e) ? e : '';
+  }
+  function analyticsSite(d) {
+    const s = d && d.analytics && d.analytics.site ? String(d.analytics.site).trim() : '';
+    return /^[a-z0-9_-]{1,30}$/.test(s) ? s : 'site';
   }
 
   // ---------- ブロックごとの描画 ----------
@@ -229,6 +243,20 @@
     }
   };
 
+  // アクセス記録のスクリプト（ページを開いた・チャットを開いた・電話を押した、の3つだけを送る。個人を特定する情報は送らない）
+  const ANALYTICS_SCRIPT = "(function(){try{var sc=document.currentScript;if(!sc)return;var E=sc.getAttribute('data-e'),S=sc.getAttribute('data-s')||'site';" +
+    "var ls=null;try{ls=window.localStorage;}catch(e){}" +
+    "if(/[?&]notrack=1/.test(location.search)){try{ls&&ls.setItem('sa_off','1');}catch(e){}}" +
+    "try{if(ls&&ls.getItem('sa_off')==='1')return;}catch(e){}" +
+    "if(navigator.doNotTrack==='1'||/^(localhost|127\\.)/.test(location.hostname))return;" +
+    "var v='',n=0;try{v=ls.getItem('sa_v')||'';if(!v){v=Math.random().toString(36).slice(2,12);ls.setItem('sa_v',v);n=1;}}catch(e){}" +
+    "var r='';try{if(document.referrer){var h=new URL(document.referrer).hostname;if(h&&h!==location.hostname)r=h;}}catch(e){}" +
+    "function send(ev){try{var q='track=1&s='+encodeURIComponent(S)+'&ev='+ev+'&p='+encodeURIComponent(location.pathname)+'&r='+encodeURIComponent(r)+'&d='+(window.innerWidth<700?'m':'p')+'&v='+encodeURIComponent(v)+'&n='+(ev==='view'?n:0);(new Image()).src=E+'?'+q;}catch(e){}}" +
+    "send('view');" +
+    "document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('a,button'):null;if(!t)return;" +
+    "if(t.id==='chatFab'||t.hasAttribute('data-open-chat'))send('chat');else if(t.tagName==='A'&&/^tel:/.test(t.getAttribute('href')||''))send('tel');});" +
+    "}catch(e){}})();";
+
   // ページの本文（<body>の中身のうち、ブロック部分）
   function renderBody(d) {
     return (d.blocks || []).map(function (b, i) {
@@ -312,12 +340,16 @@
         '<button id="chatClose" type="button" aria-label="閉じる">✕</button></div><div id="chatBody"></div></div>\n' +
         '<script>' + CHAT_SCRIPT + '</script>'
       : '';
+    const ae = analyticsEndpoint(d);
+    const analyticsHtml = ae
+      ? '\n<script data-e="' + esc(ae) + '" data-s="' + esc(analyticsSite(d)) + '">' + ANALYTICS_SCRIPT + '</script>'
+      : '';
 
     return '<!DOCTYPE html>\n<html lang="' + esc(meta.lang || 'ja') + '">\n<head>\n' + head + '\n</head>\n<body>\n' +
       '<header class="nav"><div class="logo">' + esc(siteName) + '</div>' + renderNav(d) + '</header>\n' +
       '<main>\n' + renderBody(d) + '\n</main>\n' +
       (d.footer ? '<footer>' + esc(d.footer) + '</footer>\n' : '') +
-      chatHtml + '\n</body>\n</html>\n';
+      chatHtml + analyticsHtml + '\n</body>\n</html>\n';
   }
 
   return {
