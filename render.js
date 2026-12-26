@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'video', 'posts', 'menu', 'info', 'button'];
+  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'video', 'map', 'posts', 'menu', 'info', 'button'];
   const DEFAULT_THEME = { bg: '#fff8ea', ink: '#3a2a1c', accent: '#d9822b', dark: '#7a4a1d', soft: '#fbe6c4', head: '' };
   const LD_TYPES = ['LocalBusiness', 'Restaurant', 'FoodEstablishment', 'Bakery', 'CafeOrCoffeeShop', 'BarOrPub',
     'Store', 'BeautySalon', 'HairSalon', 'HealthAndBeautyBusiness', 'ProfessionalService'];
@@ -40,6 +40,15 @@
     if (!m) m = s.match(/^https:\/\/youtu\.be\/([A-Za-z0-9_-]{11})(?:[?#][^\s"'<>`\\]*)?$/);
     return m ? m[1] : '';
   }
+  // Googleマップの埋め込み：公式の「地図を埋め込む」のURL（google.com/maps/embed?pb=…）だけ通す。
+  // コードを丸ごと貼られても、src の中身を取り出して同じ検査をする
+  function mapEmbedUrl(v) {
+    let s = String(v == null ? '' : v).trim();
+    const m = s.match(/<iframe[^>]*\ssrc\s*=\s*["']([^"']+)["']/i);
+    if (m) s = m[1].trim();
+    return s.length <= 2000 && /^https:\/\/www\.google\.com\/maps\/embed\?pb=[A-Za-z0-9!%._~:;,=+\-\/*]+$/.test(s) ? s : '';
+  }
+  function mapQuery(b) { return typeof b.address === 'string' ? b.address.replace(/\s+/g, ' ').trim().slice(0, 200) : ''; }
   // リンク先：上に加えて、電話・メール・ページ内リンク
   function link(v) {
     const s = String(v == null ? '' : v).trim();
@@ -151,6 +160,10 @@
         if (!b.url) warnings.push(n + '（video）に url（YouTubeのURL）がありません（何も表示されません）。');
         else if (!youtubeId(b.url)) warnings.push(n + '（video）の url「' + b.url + '」は使えません。YouTubeの動画のURL（https://www.youtube.com/watch?v=… または https://youtu.be/…）にしてください。');
       }
+      if (b.type === 'map') {
+        if (!mapQuery(b) && !String(b.embed || '').trim()) warnings.push(n + '（map）に address（住所または店名）がありません（何も表示されません）。');
+        else if (String(b.embed || '').trim() && !mapEmbedUrl(b.embed)) warnings.push(n + '（map）の embed は使えません。Googleマップの「共有」→「地図を埋め込む」で出るコード（https://www.google.com/maps/embed?pb=… のURL）にしてください。' + (mapQuery(b) ? '（今は address で検索した地図を表示します）' : ''));
+      }
       if (b.type === 'menu') {
         (Array.isArray(b.groups) ? b.groups : []).forEach(function (g) {
           (Array.isArray(g && g.items) ? g.items : []).forEach(function (it) { if (it && it.image) imgs.push(it.image); });
@@ -200,27 +213,11 @@
 
   // コメント欄：記事の comments が true で、送り先URL（analytics.endpoint）があるときだけ出す
   function commentsOn(d, p) { return !!(p && p.comments === true && analyticsEndpoint(d)); }
-  const COMMENTS_SCRIPT = "(function(){try{var box=document.getElementById('comments');if(!box)return;" +
-    "var E=box.getAttribute('data-e'),P=box.getAttribute('data-p');var list=box.querySelector('.cmList'),f=box.querySelector('form'),msg=box.querySelector('.cmMsg'),btn=box.querySelector('button');" +
-    "var t0=Date.now();" +
-    "function say(t,bad){msg.textContent=t;msg.className='cmMsg'+(bad?' bad':'');}" +
-    "function show(items){list.textContent='';if(!items||!items.length){var e=document.createElement('div');e.className='cmEmpty';e.textContent='まだコメントはありません。';list.appendChild(e);return;}" +
-    "items.forEach(function(it){var d=document.createElement('div');d.className='cmItem';var h=document.createElement('div');h.className='cmHead';var b=document.createElement('b');b.textContent=String(it.n||'匿名');var tm=document.createElement('time');tm.textContent=String(it.d||'');h.appendChild(b);h.appendChild(tm);var x=document.createElement('div');x.className='cmText';x.textContent=String(it.t||'');d.appendChild(h);d.appendChild(x);list.appendChild(d);});}" +
-    "try{fetch(E+'?comments='+encodeURIComponent(P)).then(function(r){return r.json();}).then(function(j){show(j&&j.ok?j.items:[]);}).catch(function(){show([]);});}catch(e){show([]);}" +
-    "var vid='';try{vid=localStorage.getItem('sa_v')||'';}catch(e){}" +
-    "f.addEventListener('submit',function(ev){ev.preventDefault();" +
-    "var n=f.elements.cmName.value.replace(/\\s+/g,' ').trim(),t=f.elements.cmText.value.trim(),hp=f.elements.website.value;" +
-    "if(hp)return;if(!t){say('コメントを入力してください。',1);return;}if(t.length>200){say('コメントは200文字までです。',1);return;}if(n.length>20){say('お名前は20文字までです。',1);return;}" +
-    "if(/(https?:|www\\.|@)/i.test(t+' '+n)){say('リンクやメールアドレスは書けません。',1);return;}" +
-    "var last=0;try{last=Number(localStorage.getItem('sc_last')||0);}catch(e){}if(Date.now()-last<30000){say('続けて送るときは、少し時間をおいてください。',1);return;}" +
-    "btn.disabled=true;say('送信中…');" +
-    "var u=E+'?comment=1&p='+encodeURIComponent(P)+'&n='+encodeURIComponent(n)+'&t='+encodeURIComponent(t)+'&v='+encodeURIComponent(vid)+'&e='+Math.round((Date.now()-t0)/1000);" +
-    "fetch(u,{mode:'no-cors'}).then(function(){try{localStorage.setItem('sc_last',String(Date.now()));}catch(e){}f.reset();say('送信しました。確認してから表示されます。');setTimeout(function(){btn.disabled=false;},5000);}).catch(function(){btn.disabled=false;say('送信できませんでした。しばらくしてからもう一度お試しください。',1);});});" +
-    "}catch(e){}})();";
+  const COMMENTS_SCRIPT = "(function(){try{ var box=document.getElementById('comments');if(!box)return; var E=box.getAttribute('data-e'),P=box.getAttribute('data-p'); var list=box.querySelector('.cmList'),f=box.querySelector('form'),msg=box.querySelector('.cmMsg'),btn=f.querySelector('button[type=submit]'),rl=box.querySelector('.cmReplying'); var t0=Date.now(),rp=''; function say(t,bad){msg.textContent=t;msg.className='cmMsg'+(bad?' bad':'');} function setReply(id,name){ rp=id||'';rl.textContent=''; if(!rp){rl.hidden=true;return;} rl.hidden=false; var s=document.createElement('span');s.textContent=name+' さんへの返信'; var c=document.createElement('button');c.type='button';c.className='cmCancel';c.textContent='やめる';c.onclick=function(){setReply('');}; rl.appendChild(s);rl.appendChild(c); } function mk(it,isReply){ var d=document.createElement('div');d.className='cmItem'+(isReply?' cmReply':'')+(it.s?' cmShop':''); var h=document.createElement('div');h.className='cmHead'; var b=document.createElement('b');b.textContent=String(it.n||'匿名'); if(it.s){var g=document.createElement('span');g.className='cmBadge';g.textContent='お店';b.appendChild(g);} var tm=document.createElement('time');tm.textContent=String(it.d||''); h.appendChild(b);h.appendChild(tm); var x=document.createElement('div');x.className='cmText';x.textContent=String(it.t||''); var a=document.createElement('button');a.type='button';a.className='cmReplyBtn';a.textContent='返信する'; a.onclick=function(){setReply(it.r||it.i,String(it.n||'匿名'));f.scrollIntoView({behavior:'smooth',block:'center'});try{f.elements.cmText.focus();}catch(e){}}; d.appendChild(h);d.appendChild(x);d.appendChild(a);return d; } function show(items){ list.textContent='';items=items||[]; var tops=items.filter(function(x){return !x.r;}); if(!tops.length){var e=document.createElement('div');e.className='cmEmpty';e.textContent='まだコメントはありません。';list.appendChild(e);return;} tops.forEach(function(it){ list.appendChild(mk(it,false)); var rs=items.filter(function(x){return x.r===it.i;}); if(rs.length){var w=document.createElement('div');w.className='cmReplies';rs.forEach(function(r){w.appendChild(mk(r,true));});list.appendChild(w);} }); } try{fetch(E+'?comments='+encodeURIComponent(P)).then(function(r){return r.json();}).then(function(j){show(j&&j.ok?j.items:[]);}).catch(function(){show([]);});}catch(e){show([]);} var vid='';try{vid=localStorage.getItem('sa_v')||'';}catch(e){} f.addEventListener('submit',function(ev){ev.preventDefault(); var n=f.elements.cmName.value.replace(/\\s+/g,' ').trim(),t=f.elements.cmText.value.trim(),hp=f.elements.website.value; if(hp)return; if(!t){say('コメントを入力してください。',1);return;} if(t.length>200){say('コメントは200文字までです。',1);return;} if(n.length>20){say('お名前は20文字までです。',1);return;} if(/(https?:|www\\.|@)/i.test(t+' '+n)){say('リンクやメールアドレスは書けません。',1);return;} var last=0;try{last=Number(localStorage.getItem('sc_last')||0);}catch(e){} if(Date.now()-last<30000){say('続けて送るときは、少し時間をおいてください。',1);return;} btn.disabled=true;say('送信中…'); var u=E+'?comment=1&p='+encodeURIComponent(P)+'&n='+encodeURIComponent(n)+'&t='+encodeURIComponent(t)+'&v='+encodeURIComponent(vid)+'&e='+Math.round((Date.now()-t0)/1000)+(rp?'&r='+encodeURIComponent(rp):''); fetch(u,{mode:'no-cors'}).then(function(){try{localStorage.setItem('sc_last',String(Date.now()));}catch(e){}f.reset();setReply('');say('送信しました。確認してから表示されます。');setTimeout(function(){btn.disabled=false;},5000);}).catch(function(){btn.disabled=false;say('送信できませんでした。しばらくしてからもう一度お試しください。',1);}); }); }catch(e){}})();";
   function renderCommentsSection(d, p) {
     return '<section class="comments" id="comments" data-e="' + esc(analyticsEndpoint(d)) + '" data-p="' + esc(p.slug) + '">' +
       '<h2>コメント</h2><div class="cmList"><div class="cmEmpty">読み込み中…</div></div>' +
-      '<form class="cmForm" autocomplete="off"><input type="text" name="cmName" maxlength="20" placeholder="お名前（ニックネーム可・なくても可）">' +
+      '<form class="cmForm" autocomplete="off"><div class="cmReplying" hidden></div><input type="text" name="cmName" maxlength="20" placeholder="お名前（ニックネーム可・なくても可）">' +
       '<textarea name="cmText" rows="4" maxlength="200" placeholder="コメントを書く（200文字まで）"></textarea>' +
       '<input type="text" name="website" class="cmHp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<div class="cmNote">お名前とコメントだけを記録します。確認してから表示します。リンクやメールアドレスは書けません。</div>' +
@@ -302,6 +299,16 @@
       return section(b, i,
         '<figure class="video"><div class="videoBox"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="' + esc(b.caption || b.title || '動画') + '" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen"></iframe></div>' +
         (b.caption ? '<figcaption>' + esc(b.caption) + '</figcaption>' : '') + '</figure>');
+    },
+    map: function (b, i) {
+      const q = mapQuery(b);
+      const src = mapEmbedUrl(b.embed) || (q ? 'https://www.google.com/maps?q=' + encodeURIComponent(q) + '&output=embed&hl=ja' : '');
+      if (!src) return '';
+      const link = q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : '';
+      return section(b, i,
+        '<figure class="map"><div class="mapBox"><iframe src="' + esc(src) + '" title="' + esc(b.caption || b.title || '地図') + '" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>' +
+        (b.caption ? '<figcaption>' + esc(b.caption) + '</figcaption>' : '') +
+        (link ? '<p class="mapLink"><a class="btn" href="' + esc(link) + '" target="_blank" rel="noopener">Googleマップで開く（経路を調べる）</a></p>' : '') + '</figure>');
     },
     posts: function (b, i, d) {
       const all = publicPosts(d);
@@ -545,6 +552,7 @@
   return {
     BLOCK_TYPES: BLOCK_TYPES,
     youtubeId: youtubeId,
+    mapEmbedUrl: mapEmbedUrl,
     esc: esc, url: url, link: link,
     validate: validate, renderBody: renderBody, renderPage: renderPage,
     renderPostPage: renderPostPage, renderBlogPage: renderBlogPage, renderPostHeader: renderPostHeader,
