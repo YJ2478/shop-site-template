@@ -11,7 +11,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'video', 'map', 'posts', 'menu', 'info', 'button'];
+  const BLOCK_TYPES = ['hero', 'notice', 'text', 'image', 'split', 'gallery', 'video', 'map', 'affiliate', 'share', 'posts', 'menu', 'info', 'button'];
   const DEFAULT_THEME = { bg: '#fff8ea', ink: '#3a2a1c', accent: '#d9822b', dark: '#7a4a1d', soft: '#fbe6c4', head: '' };
   const LD_TYPES = ['LocalBusiness', 'Restaurant', 'FoodEstablishment', 'Bakery', 'CafeOrCoffeeShop', 'BarOrPub',
     'Store', 'BeautySalon', 'HairSalon', 'HealthAndBeautyBusiness', 'ProfessionalService'];
@@ -48,6 +48,36 @@
     if (m) s = m[1].trim();
     return s.length <= 2000 && /^https:\/\/www\.google\.com\/maps\/embed\?pb=[A-Za-z0-9!%._~:;,=+\-\/*]+$/.test(s) ? s : '';
   }
+  // 広告（アフィリエイト）などの外部リンクは https:// だけ
+  function httpsUrl(v) { const u = url(v); return /^https:/.test(u) ? u : ''; }
+  const AD_REL = 'sponsored nofollow noopener noreferrer';
+  const AD_NOTE = '※このコーナーには広告（アフィリエイトリンク）が含まれます。リンク先でご購入・お申し込みされると、当サイトに紹介料が入ることがあります。';
+  const SOCIALS = [['instagram', 'Instagram'], ['x', 'X'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['line', 'LINE'], ['tiktok', 'TikTok']];
+  function socialHtml(d) {
+    const sc = d.social && typeof d.social === 'object' ? d.social : {};
+    return SOCIALS.map(function (p) {
+      const u = httpsUrl(sc[p[0]]);
+      return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer me">' + p[1] + '</a>' : '';
+    }).join('');
+  }
+  function shareBar() {
+    return '<div class="shareBar"><span class="shareLabel">共有する</span>' +
+      '<a data-k="x" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener noreferrer">X</a>' +
+      '<a data-k="line" href="https://social-plugins.line.me/lineit/share" target="_blank" rel="noopener noreferrer">LINE</a>' +
+      '<a data-k="fb" href="https://www.facebook.com/sharer/sharer.php" target="_blank" rel="noopener noreferrer">Facebook</a>' +
+      '<button type="button" data-k="copy">リンクをコピー</button>' +
+      '<button type="button" data-k="native" hidden>📱 アプリで共有（Instagramなど）</button></div>';
+  }
+  const SHARE_SCRIPT = "(function(){try{var u=location.href.split('#')[0],t=document.title,eu=encodeURIComponent(u),et=encodeURIComponent(t);" +
+    "var bars=document.querySelectorAll('.shareBar');for(var i=0;i<bars.length;i++){(function(b){" +
+    "var x=b.querySelector('[data-k=x]'),l=b.querySelector('[data-k=line]'),f=b.querySelector('[data-k=fb]'),c=b.querySelector('[data-k=copy]'),n=b.querySelector('[data-k=native]');" +
+    "if(x)x.href='https://twitter.com/intent/tweet?url='+eu+'&text='+et;" +
+    "if(l)l.href='https://social-plugins.line.me/lineit/share?url='+eu;" +
+    "if(f)f.href='https://www.facebook.com/sharer/sharer.php?u='+eu;" +
+    "if(c)c.addEventListener('click',function(){function ok(){c.textContent='コピーしました ✔';setTimeout(function(){c.textContent='リンクをコピー';},2500);}" +
+    "try{navigator.clipboard.writeText(u).then(ok,function(){window.prompt('コピーしてください',u);});}catch(e){window.prompt('コピーしてください',u);}});" +
+    "if(n&&navigator.share){n.hidden=false;n.addEventListener('click',function(){try{navigator.share({title:t,url:u});}catch(e){}});}" +
+    "})(bars[i]);}}catch(e){}})();";
   function mapQuery(b) { return typeof b.address === 'string' ? b.address.replace(/\s+/g, ' ').trim().slice(0, 200) : ''; }
   // リンク先：上に加えて、電話・メール・ページ内リンク
   function link(v) {
@@ -164,6 +194,18 @@
         if (!mapQuery(b) && !String(b.embed || '').trim()) warnings.push(n + '（map）に address（住所または店名）がありません（何も表示されません）。');
         else if (String(b.embed || '').trim() && !mapEmbedUrl(b.embed)) warnings.push(n + '（map）の embed は使えません。Googleマップの「共有」→「地図を埋め込む」で出るコード（https://www.google.com/maps/embed?pb=… のURL）にしてください。' + (mapQuery(b) ? '（今は address で検索した地図を表示します）' : ''));
       }
+      if (b.type === 'affiliate') {
+        const its = Array.isArray(b.items) ? b.items : [];
+        if (!its.length) warnings.push(n + '（affiliate）に items（紹介する商品）がありません（何も表示されません）。');
+        its.forEach(function (it, k) {
+          const m = n + '（affiliate）の' + (k + 1) + 'つ目';
+          if (!it || typeof it !== 'object') { warnings.push(m + 'が { } の形ではありません。'); return; }
+          if (!it.name) warnings.push(m + 'に name（商品名）がありません（表示されません）。');
+          if (!it.url) warnings.push(m + 'に url（広告のリンク先）がありません（表示されません）。');
+          else if (!httpsUrl(it.url)) warnings.push(m + 'の url は https:// から始まるURLにしてください（表示されません）。');
+          if (it.image) imgs.push(it.image);
+        });
+      }
       if (b.type === 'menu') {
         (Array.isArray(b.groups) ? b.groups : []).forEach(function (g) {
           (Array.isArray(g && g.items) ? g.items : []).forEach(function (it) { if (it && it.image) imgs.push(it.image); });
@@ -195,6 +237,16 @@
     if (heroes > 1) warnings.push('hero（トップの大きな見出し）が' + heroes + 'つあります。通常は1つです。');
     if (d.analytics && d.analytics.endpoint && !analyticsEndpoint(d)) warnings.push('analytics.endpoint は https://script.google.com/macros/s/…/exec の形のURLにしてください（アクセスは記録されません）。');
     if (d.analytics && d.analytics.site && analyticsSite(d) !== String(d.analytics.site).trim()) warnings.push('analytics.site は半角の英小文字・数字・-・_ で30文字以内にしてください（「site」になります）。');
+    if (d.header && Array.isArray(d.header.links)) d.header.links.forEach(function (l, k) {
+      if (!l || !l.label || !link(l.url)) warnings.push('header.links の' + (k + 1) + '番目は、label（名前）と、正しい url（https://… / tel:… / #…）が必要です（表示されません）。');
+    });
+    if (d.header && d.header.links && d.header.links.length > 5) warnings.push('header.links は5つまでです（6つ目以降は表示されません）。');
+    if (d.header && d.header.logo && !url(d.header.logo)) warnings.push('header.logo は https:// から始まるURL、または assets/ の中のファイルにしてください（店名の文字を表示します）。');
+    if (d.header && d.header.cta && d.header.cta.label && !renderButton(d.header.cta, d, 'x')) warnings.push('header.cta（上の帯のボタン）の行き先が使えません（ボタンは出ません）。');
+    SOCIALS.forEach(function (p) {
+      const v = d.social && d.social[p[0]];
+      if (v && !httpsUrl(v)) warnings.push('social.' + p[0] + ' は https:// から始まるURLにしてください（表示されません）。');
+    });
     if (d.chat && d.chat.url && !url(d.chat.url)) warnings.push('chat.url は https:// から始まるURLにしてください（チャットは表示されません）。');
     return { errors: errors, warnings: warnings };
   }
@@ -238,8 +290,10 @@
     }
     const href = link(btn.action || btn.url);
     if (!href) return '';
-    const ext = /^https:/.test(href) ? ' target="_blank" rel="noopener noreferrer"' : '';
-    return '<a class="' + cls + '" href="' + esc(href) + '"' + ext + '>' + esc(btn.label) + '</a>';
+    const isHttps = /^https:/.test(href);
+    const ad = btn.ad === true && isHttps;
+    const ext = isHttps ? ' target="_blank" rel="' + (ad ? AD_REL : 'noopener noreferrer') + '"' : '';
+    return '<a class="' + cls + '" href="' + esc(href) + '"' + ext + '>' + esc(btn.label) + (ad ? ' <small class="adTag">広告</small>' : '') + '</a>';
   }
 
   function section(b, i, inner, extraClass) {
@@ -317,6 +371,23 @@
       const shown = n ? all.slice(0, n) : all;
       const more = n && all.length > n ? '<p class="postMore"><a class="btn" href="blog/">記事をすべて見る</a></p>' : '';
       return section(b, i, '<div class="postList">' + shown.map(postCard).join('') + '</div>' + more);
+    },
+    affiliate: function (b, i) {
+      const items = (Array.isArray(b.items) ? b.items : []).filter(function (it) { return it && typeof it === 'object' && it.name && httpsUrl(it.url); });
+      if (!items.length) return '';
+      const note = typeof b.note === 'string' && b.note.trim() ? b.note.trim() : AD_NOTE;
+      const cards = items.map(function (it) {
+        const img = url(it.image);
+        return '<div class="adCard">' + (img ? '<img src="' + esc(img) + '" alt="' + esc(it.name) + '" loading="lazy">' : '') +
+          '<div class="adBody"><span class="adBadge">広告</span><h3>' + esc(it.name) + '</h3>' +
+          (it.shop ? '<div class="adShop">' + esc(it.shop) + '</div>' : '') +
+          (it.text ? '<p>' + esc(it.text) + '</p>' : '') +
+          '<a class="btn" href="' + esc(httpsUrl(it.url)) + '" target="_blank" rel="' + AD_REL + '">' + esc(it.button || '詳しく見る') + '</a></div></div>';
+      }).join('');
+      return section(b, i, '<p class="adNote">' + esc(note) + '</p><div class="adList">' + cards + '</div>');
+    },
+    share: function (b, i) {
+      return section(b, i, shareBar());
     },
     menu: function (b, i) {
       const groups = (Array.isArray(b.groups) ? b.groups : []).map(function (g) {
@@ -452,13 +523,24 @@
     const analyticsHtml = ae
       ? '\n<script data-e="' + esc(ae) + '" data-s="' + esc(analyticsSite(d)) + '">' + ANALYTICS_SCRIPT + '</script>'
       : '';
-    const logo = o.logoLink ? '<div class="logo"><a href="./">' + esc(siteName) + '</a></div>' : '<div class="logo">' + esc(siteName) + '</div>';
+    const logoImg = url(header.logo);
+    const logoInner = logoImg ? '<img class="logoImg" src="' + esc(logoImg) + '" alt="' + esc(siteName) + '">' : esc(siteName);
+    const logo = o.logoLink ? '<div class="logo"><a href="./">' + logoInner + '</a></div>' : '<div class="logo">' + logoInner + '</div>';
+    const extra = (Array.isArray(header.links) ? header.links : []).slice(0, 5).map(function (l) {
+      const h = l && l.label ? link(l.url) : '';
+      return h ? '<a href="' + esc(h) + '"' + (/^https:/.test(h) ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + esc(l.label) + '</a>' : '';
+    }).join('');
+    let navHtml = o.nav || '';
+    if (extra) navHtml = navHtml ? navHtml.replace('</nav>', extra + '</nav>') : '<nav>' + extra + '</nav>';
+    const cta = renderButton(header.cta, d, 'btn navCta');
+    const soc = socialHtml(d);
+    const shareTail = String(o.main).indexOf('class="shareBar"') !== -1 ? '\n<script>' + SHARE_SCRIPT + '</script>' : '';
 
     return '<!DOCTYPE html>\n<html lang="' + esc(meta.lang || 'ja') + '">\n<head>\n' + head + '\n</head>\n<body>\n' +
-      '<header class="nav">' + logo + (o.nav || '') + '</header>\n' +
+      '<header class="nav' + (header.static === true ? ' navStatic' : '') + '">' + logo + navHtml + cta + '</header>\n' +
       '<main>\n' + o.main + '\n</main>\n' +
-      (d.footer ? '<footer>' + esc(d.footer) + '</footer>\n' : '') +
-      chatHtml + (o.tail || '') + analyticsHtml + '\n</body>\n</html>\n';
+      (d.footer || soc ? '<footer>' + (soc ? '<div class="social">' + soc + '</div>' : '') + esc(d.footer || '') + '</footer>\n' : '') +
+      chatHtml + shareTail + (o.tail || '') + analyticsHtml + '\n</body>\n</html>\n';
   }
 
   function siteNameOf(d) {
@@ -524,6 +606,7 @@
       nav: '<nav><a href="./">トップ</a><a href="blog/">' + esc(bn) + '</a></nav>',
       tail: commentsOn(d, post) ? '\n<script>' + COMMENTS_SCRIPT + '</script>' : '',
       main: '<article class="post">' + renderPostHeader(post) + body +
+        (d.share && d.share.posts === true && body.indexOf('class="shareBar"') === -1 ? '<section class="blk blk-share">' + shareBar() + '</section>' : '') +
         (commentsOn(d, post) ? renderCommentsSection(d, post) : '') +
         '<div class="postBack"><a href="blog/">← ' + esc(blogTitle(d)) + '一覧へ</a></div></article>'
     });
