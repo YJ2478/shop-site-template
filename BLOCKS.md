@@ -186,3 +186,43 @@
 
 - 外部の画像：`https://` から始まるURLをそのまま書きます
 - このリポジトリの画像：`assets/` フォルダに入れて、`"assets/ファイル名.jpg"` と書きます（半角英数字のファイル名にしてください）
+
+---
+
+## おすすめ商品（広告）`affiliate`
+
+アフィリエイトリンクを載せる部品です。**「広告」の印と説明文が自動で付きます**（広告であることを隠さないための仕組みです。消せません）。
+
+```json
+{ "type": "affiliate", "title": "おすすめの道具",
+  "note": "（空なら標準の説明文）",
+  "items": [
+    { "name": "商品名", "url": "https://…（アフィリエイトのURL）", "shop": "Amazon",
+      "text": "紹介文", "image": "https://…", "button": "詳しく見る" }
+  ] }
+```
+
+- リンクは `https://` だけ使えます。リンクには `rel="sponsored nofollow"` が自動で付きます。
+- `name` と `url` のない商品は表示されません。
+- ボタン部品にも `"ad": true` を足すと、「広告」の印が付いた広告リンクになります。
+
+## 共有ボタン `share`
+
+X・LINE・Facebook・リンクコピーのボタンです。スマホでは「アプリで共有」も出ます（Instagramなどに共有できます）。
+`{ "type": "share", "title": "共有" }` で好きな場所に置けます。
+全部の記事の最後に自動で出すには、`"share": { "posts": true }` を入れます。
+
+## 上の帯・SNS
+
+```json
+"header": {
+  "name": "店名", "logo": "https://…/logo.png",
+  "links": [ { "label": "予約", "url": "https://…" } ],
+  "cta": { "label": "📞 電話する", "action": "tel:0312345678" },
+  "static": false
+},
+"social": { "instagram": "https://www.instagram.com/…", "x": "https://x.com/…" }
+```
+
+- `links` は5つまで（パソコンの画面のみ）。`cta` はスマホでも表示されます。
+- `social` は下の帯に並びます（instagram / x / youtube / facebook / line / tiktok）。
