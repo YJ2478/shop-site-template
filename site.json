@@ -138,20 +138,6 @@
       ]
     },
     {
-      "type": "affiliate",
-      "items": [
-        {
-          "url": "https://www.amazon.co.jp/%E3%82%A2%E3%83%8B%E3%83%97%E3%83%AC%E3%83%83%E3%82%AF%E3%82%B9-%E9%AC%BC%E6%BB%85%E3%81%AE%E5%88%83-%E3%83%92%E3%83%8E%E3%82%AB%E3%83%9F%E8%A1%80%E9%A2%A8%E8%AD%9A-Switch/dp/B09RQYMJCD/ref=l-fbeee2-215527485051-ASI?pf_rd_p=aa44000f-1ccf-4926-b9e8-263adb647739&pf_rd_r=Z2WXJS445AP7VEAQ3SJM&sr=1-6-3eb2c7ae-48ba-46bb-8444-bf71ee2bf33f",
-          "shop": "Amazon",
-          "text": "この商品について\n鬼を滅する刃となれ!\nアニメ「鬼滅の刃」を原作とする家庭用ゲーム『鬼滅の刃 ヒノカミ血風譚』がNintendo Switchにて発売決定!\n殺された家族の仇を討つため、鬼に変えられてしまった妹・禰󠄀豆子を人に戻すため、鬼殺隊士・竈門炭治郎となり人々に襲い掛かる鬼を討て! ※「禰」は「ネ」+「爾」が正しい表記となります。",
-          "image": "https://lh3.googleusercontent.com/d/1dC9g8atJZgnSLHJkGi1GubMes-KBaeZA=w1600",
-          "button": "詳しく見る",
-          "name": "鬼滅の刃 ヒノカミ血風譚 - Switch"
-        }
-      ],
-      "title": "たい焼き本"
-    },
-    {
       "type": "info",
       "id": "info",
       "nav": "店舗情報",
