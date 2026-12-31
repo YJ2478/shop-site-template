@@ -162,3 +162,9 @@ footer .social a { color:inherit; text-decoration:underline; font-size:14px; }
 .shareBar a, .shareBar button { background:#fff; color:var(--ink); border:1px solid rgba(0,0,0,.2); border-radius:999px; padding:7px 14px; font:inherit; font-size:14px; text-decoration:none; cursor:pointer; }
 .shareBar a:hover, .shareBar button:hover { border-color:var(--accent); color:var(--accent); }
 .shareBar [hidden] { display:none; }
+
+/* SNSアイコン（下の帯） */
+footer .social { gap:10px; }
+footer .social a.soc { display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,.16); color:#fff; text-decoration:none; transition:background .15s, transform .15s; }
+footer .social a.soc:hover { background:var(--bc, #fff); transform:translateY(-2px); }
+footer .social a.soc svg { display:block; }
