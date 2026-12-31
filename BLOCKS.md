@@ -225,4 +225,4 @@ X・LINE・Facebook・リンクコピーのボタンです。スマホでは「�
 ```
 
 - `links` は5つまで（パソコンの画面のみ）。`cta` はスマホでも表示されます。
-- `social` は下の帯に並びます（instagram / x / youtube / facebook / line / tiktok）。
+- `social` は下の帯にアイコンで並びます（instagram / x / youtube / facebook / line / tiktok / linkedin / threads。入れたものだけ表示）。
